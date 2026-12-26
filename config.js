@@ -25,7 +25,7 @@ export default {
   MODE: process.env.MODE || "private",
   REPO: process.env.REPO || "https://github.com/Legendhaider/HAIDER-X-NAWAB-MD",
   WEBPAIR: process.env.WEBPAIR || "https://khanmd-pairx.onrender.com",
-  NEWSLETTERID: process.env.NEWSLETTERID || "120363426563532140@newsletter",
+  NEWSLETTERID: process.env.NEWSLETTERID || "120363416415165980@newsletter",
  
   // ===== OWNER & DEVELOPER SETTINGS =====
   OWNER_NUMBER: process.env.OWNER_NUMBER || "923305209086",
