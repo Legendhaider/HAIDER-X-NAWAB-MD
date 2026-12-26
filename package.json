@@ -2,7 +2,7 @@
 {
   "name": "haider-x-nawab-md",
   "version": "15.0.0",
-  "type": "module",
+  "type": "commonjs",
   "description": "A WhatsApp Bot Created By Legend Haider",
   "main": "index.js",
    "scripts": {
