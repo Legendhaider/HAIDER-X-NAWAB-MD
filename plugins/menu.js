@@ -1,4 +1,5 @@
 module.exports = {
+      name: "menu",
   command: ["menu", "help", "list"],
   category: "main",
   desc: "Bot menu",
