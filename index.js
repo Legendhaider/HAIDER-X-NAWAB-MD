@@ -74,6 +74,7 @@ async function startBot() {
       msg.message.conversation ||
       msg.message.extendedTextMessage?.text ||
       "";
+        console.log("MSG:", text, Object.keys(global.commands));
     if (!text.startsWith(".")) return;
 
     const args = text.slice(1).trim().split(/\s+/);
