@@ -1,4 +1,5 @@
 module.exports = {
+      name: "ping",
   command: ["ping", "alive"],
   category: "main",
   desc: "Bot speed check",
