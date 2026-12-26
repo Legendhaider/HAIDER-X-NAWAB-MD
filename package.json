@@ -9,7 +9,8 @@
     "start": "node index.js"
 },
   "dependencies": {
-    "baileys": "7.2.0",
+   "@whiskeysockets/baileys":
+    "npm:baileys@7.2.0", 
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@vitalets/google-translate-api": "^9.2.1",
     "pino": "^9.7.0",
