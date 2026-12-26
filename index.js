@@ -1,53 +1,81 @@
-// Host From New Repo*
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require("@whiskeysockets/baileys");
+const {
+  default: makeWASocket,
+  useMultiFileAuthState,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+} = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const fs = require("fs");
 const path = require("path");
 
-const PREFIX = ".";
-const plugins = new Map();
+// HAIDER X NAWAB MD ke channels
+const CHANNELS = [
+  "120363435036378672@newsletter",
+  "120363416415165980@newsletter",
+];
 
-function loadPlugins() {
-  const dir = path.join(__dirname, "plugins");
-  if (!fs.existsSync(dir)) return;
-  for (const file of fs.readdirSync(dir)) {
-    if (!file.endsWith(".js")) continue;
-    const plugin = require(path.join(dir, file));
-    const cmds = Array.isArray(plugin.command) ? plugin.command : [plugin.command];
-    cmds.forEach(c => plugins.set(c, plugin));
+global.commands = {};
+for (const file of fs.readdirSync("./plugins")) {
+  if (file.endsWith(".js")) {
+    const cmd = require(path.join(__dirname, "plugins", file));
+    if (cmd.name) global.commands[cmd.name] = cmd;
   }
-  console.log("Plugins loaded:", plugins.size);
 }
 
+let channelsFollowed = false;
+
 async function startBot() {
-  loadPlugins();
-  const { state, saveCreds } = await useMultiFileAuthState("session");
   const { version } = await fetchLatestBaileysVersion();
+  const { state, saveCreds } = await useMultiFileAuthState("session");
+
   const sock = makeWASocket({
     version,
     auth: state,
     logger: pino({ level: "silent" }),
-    printQRInTerminal: true
+    printQRInTerminal: true,
   });
 
   sock.ev.on("creds.update", saveCreds);
-  sock.ev.on("connection.update", (u) => {
-    if (u.connection === "open") console.log("HAIDER X NAWAB MD connected");
-    if (u.connection === "close") {
-      const code = u.lastDisconnect?.error?.output?.statusCode;
-      if (code !== DisconnectReason.loggedOut) startBot();
+
+  sock.ev.on("connection.update", async (u) => {
+    const { connection, lastDisconnect } = u;
+    if (connection === "close") {
+      const shouldReconnect =
+        lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      if (shouldReconnect) startBot();
+    } else if (connection === "open") {
+      console.log("HAIDER X NAWAB MD connected");
+
+      if (!channelsFollowed) {
+        channelsFollowed = true;
+        for (const id of CHANNELS) {
+          try {
+            await sock.newsletterFollow(id);
+            console.log("Channel followed:", id);
+          } catch (e) {
+            console.log("Channel follow failed:", id);
+          }
+        }
+      }
     }
   });
 
-  sock.ev.on("messages.upsert", async ({ messages }) => {
-    const msg = messages[0];
+  sock.ev.on("messages.upsert", async (m) => {
+    const msg = m.messages[0];
     if (!msg.message || msg.key.fromMe) return;
-    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || "";
-    if (!text.startsWith(PREFIX)) return;
-    const args = text.slice(PREFIX.length).trim().split(/\s+/);
-    const cmd = args.shift().toLowerCase();
-    const plugin = plugins.get(cmd);
-    if (plugin) await plugin.execute(sock, msg, args);
+
+    const text =
+      msg.message.conversation ||
+      msg.message.extendedTextMessage?.text ||
+      "";
+    if (!text.startsWith(".")) return;
+
+    const args = text.slice(1).trim().split(/\s+/);
+    const cmdName = args.shift().toLowerCase();
+
+    if (global.commands[cmdName]) {
+      await global.commands[cmdName].execute(sock, msg, args);
+    }
   });
 }
 
