@@ -18,9 +18,11 @@ global.commands = {};
 for (const file of fs.readdirSync("./plugins")) {
   if (file.endsWith(".js")) {
     const cmd = require(path.join(__dirname, "plugins", file));
-    if (cmd.name) global.commands[cmd.name] = cmd;
+        const names = Array.isArray(cmd.command) ? cmd.command : [cmd.name];
+    for (const n of names) global.commands[n] = cmd;
   }
 }
+console.log("Commands loaded:", Object.keys(global.commands));
 
 let channelsFollowed = false;
 
