@@ -36,6 +36,12 @@ async function startBot() {
   });
 
   sock.ev.on("creds.update", saveCreds);
+    if (!state.creds.registered) {
+    setTimeout(async () => {
+      const code = await sock.requestPairingCode("923305209086");
+      console.log("PAIRING CODE:", code);
+    }, 3000);
+  }
 
   sock.ev.on("connection.update", async (u) => {
     const { connection, lastDisconnect } = u;
