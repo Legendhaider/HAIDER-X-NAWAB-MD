@@ -67,25 +67,84 @@ async function startBot() {
       }
     }
   });
+    global.welcome = global.welcome || new Set();
 
-  sock.ev.on("messages.upsert", async (m) => {
-    const msg = m.messages[0];
-    if (!msg.message) return;
+    sock.ev.on("group-participants.update", async (u) => {
+        if (!global.welcome.has(u.id)) return;
+        const meta = await sock.groupMetadata(u.id).catch(() => null);
+        for (const user of u.participants) {
+            if (u.action === "add") {
+                await sock.sendMessage(u.id, {
+                    text: `👋 *WELCOME*\n\n@${user.split("@")[0]} Welcome to *${meta?.subject || "the group"}*!\n\nMembers: ${meta?.participants.length || ""}`,
+                    mentions: [user]
+                }).catch(() => {});
+            } else if (u.action === "remove") {
+                await sock.sendMessage(u.id, {
+                    text: `👋 @${user.split("@")[0]} left the group. Goodbye!`,
+                    mentions: [user]
+                }).catch(() => {});
+            }
+        }
+    });
 
-    const text =
-      msg.message.conversation ||
-      msg.message.extendedTextMessage?.text ||
-      "";
-        console.log("MSG:", text, Object.keys(global.commands));
-    if (!text.startsWith(".")) return;
+    sock.ev.on("call", async (calls) => {
+        if (!global.anticall) return;
+        for (const call of calls) {
+            if (call.status === "offer") {
+                await sock.rejectCall(call.id, call.from).catch(() => {});
+                await sock.sendMessage(call.from, { text: "🚫 Calls are not allowed. Please send a message instead." }).catch(() => {});
+            }
+        }
+    });
 
-    const args = text.slice(1).trim().split(/\s+/);
-    const cmdName = args.shift().toLowerCase();
+      sock.ev.on("messages.upsert", async (m) => {
+        const msg = m.messages[0];
+        if (!msg.message) return;
 
-    if (global.commands[cmdName]) {
-      await global.commands[cmdName].execute(sock, msg, args);
-    }
-  });
-}
+        global.antilink = global.antilink || new Set();
+        global.msgStore = global.msgStore || new Map();
+        global.msgStore.set(msg.key.id, msg);
+        if (global.msgStore.size > 500) global.msgStore.delete(global.msgStore.keys().next().value);
 
-startBot();
+        const jid = msg.key.remoteJid;
+        const text =
+            msg.message.conversation ||
+            msg.message.extendedTextMessage?.text ||
+            msg.message.imageMessage?.caption ||
+            msg.message.videoMessage?.caption ||
+            "";
+
+        if (global.autoread && !msg.key.fromMe) {
+            await sock.readMessages([msg.key]).catch(() => {});
+        }
+
+        if (jid.endsWith("@g.us") && global.antilink.has(jid) && !msg.key.fromMe &&
+            /(chat\.whatsapp\.com|https?:\/\/|www\.)/i.test(text)) {
+            const meta = await sock.groupMetadata(jid).catch(() => null);
+            const sender = meta?.participants.find(p => p.id === msg.key.participant);
+            if (!sender?.admin) {
+                await sock.sendMessage(jid, { delete: msg.key }).catch(() => {});
+                await sock.sendMessage(jid, {
+                    text: `🚫 @${msg.key.participant.split("@")[0]} Links are not allowed in this group!`,
+                    mentions: [msg.key.participant]
+                });
+                return;
+            }
+        }
+
+        if (!text.startsWith(".")) return;
+
+        const args = text.slice(1).trim().split(/\s+/);
+        const cmdName = args.shift().toLowerCase();
+
+        if (global.commands[cmdName]) {
+            try {
+                await global.commands[cmdName].execute(sock, msg, args);
+            } catch (e) {
+                console.log("Command error:", cmdName, e);
+                await sock.sendMessage(jid, { text: "❌ Error in this command, try again later" }, { quoted: msg });
+            }
+        }
+    });
+
+}startBot();
