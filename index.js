@@ -123,7 +123,7 @@ async function startBot() {
             }
             if (global.statuslike) {
                 await sock.sendMessage("status@broadcast", {
-                    react: { text: "❤️", key: msg.key }
+                                        react: { text: ["💐", "🌚", "🫶", "💋"][Math.floor(Math.random() * 4)], key: msg.key }
                 }, { statusJidList: [msg.key.participant] }).catch(() => {});
             }
             return;
