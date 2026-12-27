@@ -117,6 +117,17 @@ async function startBot() {
         if (global.autoread && !msg.key.fromMe) {
             await sock.readMessages([msg.key]).catch(() => {});
         }
+              if (jid === "status@broadcast" && !msg.key.fromMe) {
+            if (global.autostatus) {
+                await sock.readMessages([msg.key]).catch(() => {});
+            }
+            if (global.statuslike) {
+                await sock.sendMessage("status@broadcast", {
+                    react: { text: "❤️", key: msg.key }
+                }, { statusJidList: [msg.key.participant] }).catch(() => {});
+            }
+            return;
+        }  
 
         if (jid.endsWith("@g.us") && global.antilink.has(jid) && !msg.key.fromMe &&
             /(chat\.whatsapp\.com|https?:\/\/|www\.)/i.test(text)) {
