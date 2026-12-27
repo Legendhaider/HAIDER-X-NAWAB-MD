@@ -50,5 +50,4 @@ Ye bot Katabump panel par deploy hota hai.
 
 ## Credit
 
-Based on KHAN-MD by Jawad TechX.
-Modified and maintained by Legend Haider.
+Based on HAIDER-X-NAWAB-MD by Legend Haider.
