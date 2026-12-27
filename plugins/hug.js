@@ -3,7 +3,6 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const ffmpeg = require("fluent-ffmpeg");
-ffmpeg.setFfmpegPath(require("ffmpeg-static"));
 
 async function gifToMp4(url) {
   const res = await axios.get(url, { responseType: "arraybuffer", timeout: 30000 });
