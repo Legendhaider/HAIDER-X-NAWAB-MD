@@ -1,6 +1,6 @@
 module.exports = {
       name: "ping",
-  command: ["ping", "alive"],
+  command: ["ping",],
   category: "main",
   desc: "Bot speed check",
   async execute(sock, msg) {
