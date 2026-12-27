@@ -7,6 +7,55 @@ const {
 const pino = require("pino");
 const fs = require("fs");
 const path = require("path");
+const http = require("http");
+global.sockRef = null;
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "POST" && req.url === "/pair") {
+    let body = "";
+    req.on("data", c => body += c);
+    req.on("end", async () => {
+      try {
+        const number = JSON.parse(body).number.replace(/[^0-9]/g, "");
+        if (!number || number.length < 10) throw new Error("Number sahi likho, country code ke sath. Example: 923001234567");
+        if (!global.sockRef) throw new Error("Bot abhi start ho raha hai, 10 second baad try karo");
+        if (global.sockRef.authState?.creds?.registered) throw new Error("Bot pehle se connected hai");
+        const code = await global.sockRef.requestPairingCode(number);
+        res.writeHead(200, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({code}));
+      } catch (e) {
+        res.writeHead(400, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({error:e.message}));
+      }
+    });
+    return;
+  }
+
+  res.writeHead(200, {"Content-Type":"text/html"});
+  res.end(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HAIDER X NAWAB MD</title>
+  <style>body{background:#0b141a;color:#fff;font-family:sans-serif;text-align:center;padding:40px 20px}
+  input{padding:14px;width:90%;max-width:320px;border-radius:10px;border:none;font-size:16px}
+  button{padding:14px 30px;margin-top:15px;background:#00a884;color:#fff;border:none;border-radius:10px;font-size:16px}
+  #result{margin-top:25px;font-size:28px;letter-spacing:3px;color:#00e676;word-break:break-all}</style></head>
+  <body><h2>👑 HAIDER X NAWAB MD</h2><p>Apna WhatsApp number country code ke sath likho</p>
+  <input id="num" placeholder="923001234567"><br>
+  <button onclick="getCode()">Pair Code Lo</button>
+  <div id="result"></div>
+  <script>
+  async function getCode(){
+    const r=document.getElementById("result");
+    r.textContent="Code aa raha hai...";
+    const res=await fetch("/pair",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({number:document.getElementById("num").value})});
+    const data=await res.json();
+    r.textContent=data.code||data.error;
+  }
+  </script></body></html>`);
+});
+
+const PORT = process.env.PORT || process.env.SERVER_PORT || 3000;
+server.listen(PORT, () => console.log("Pair web chal gayi, port:", PORT));
 
 // HAIDER X NAWAB MD ke channels
 const CHANNELS = [
@@ -36,15 +85,8 @@ async function startBot() {
     logger: pino({ level: "silent" }),
     printQRInTerminal: true,
   });
-
+global.sockRef = sock;
   sock.ev.on("creds.update", saveCreds);
-    if (!state.creds.registered) {
-    setTimeout(async () => {
-      const code = await sock.requestPairingCode("923305209086");
-      console.log("PAIRING CODE:", code);
-    }, 3000);
-  }
-
   sock.ev.on("connection.update", async (u) => {
     const { connection, lastDisconnect } = u;
     if (connection === "close") {
