@@ -1,4 +1,5 @@
 const axios = require("axios");
+axios.defaults.headers.common["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
 
 function findUrl(obj) {
   if (!obj || typeof obj !== "object") return null;
@@ -29,10 +30,10 @@ async function searchWeb(query) {
   } catch (e) { console.log("Search failed:", e.message); }
 
   const search = await axios.get("https://en.wikipedia.org/w/api.php", {
-    params: { action: "opensearch", search: query, limit: 1, format: "json" },
+    params: { action: "query", list: "search", srsearch: query, srlimit: 1, format: "json" },
     timeout: 30000
   });
-  const title = search.data?.[1]?.[0];
+  const title = search.data?.query?.search?.[0]?.title;
   if (!title) return null;
   const page = await axios.get(
     "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title),
@@ -47,6 +48,15 @@ async function searchWeb(query) {
 }
 
 async function searchPics(query) {
+  try {
+    const res = await axios.get("https://api.openverse.org/v1/images/", {
+      params: { q: query, page_size: 5 },
+      timeout: 30000
+    });
+    const pics = (res.data?.results || []).map(p => p.url).filter(Boolean);
+    if (pics.length) return pics;
+  } catch (e) { console.log("Pic API failed:", e.message); }
+
   const res = await axios.get("https://commons.wikimedia.org/w/api.php", {
     params: {
       action: "query", format: "json", generator: "search",
@@ -62,7 +72,6 @@ async function searchPics(query) {
 async function searchYoutube(query) {
   const res = await axios.get("https://www.youtube.com/results", {
     params: { search_query: query },
-    headers: { "User-Agent": "Mozilla/5.0" },
     timeout: 30000
   });
   const match = res.data.match(/"videoId":"([\w-]{11})".*?"title":\{"runs":\[\{"text":"([^"]+)"/);
@@ -113,7 +122,7 @@ module.exports = {
 
     try {
       if (mode === "pic") {
-        await sock.sendMessage(jid, { text: "🖼️ Pics dhund raha hun: *" + query + "*" }, { quoted: msg });
+        await sock.sendMessage(jid, { text: "🖼️ Searching pics: *" + query + "*" }, { quoted: msg });
         const pics = await searchPics(query);
         if (!pics.length) throw new Error("no pics");
         for (const pic of pics.slice(0, 3)) {
@@ -158,7 +167,7 @@ module.exports = {
       }
     } catch (e) {
       console.log("UC error:", e.message);
-      await sock.sendMessage(jid, { text: "❌ Kuch nahi mila ya download fail ho gaya, dobara try karo." }, { quoted: msg });
+      await sock.sendMessage(jid, { text: "❌ Nothing found or download failed. Please try again." }, { quoted: msg });
     }
   }
 };
