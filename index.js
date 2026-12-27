@@ -117,6 +117,24 @@ async function startBot() {
         if (global.autoread && !msg.key.fromMe) {
             await sock.readMessages([msg.key]).catch(() => {});
         }
+                const proto = msg.message?.protocolMessage;
+        if (proto?.type === 0 && global.antidelete) {
+            const old = global.msgStore?.get(proto.key.id);
+            if (old) {
+                const t = old.message?.conversation || old.message?.extendedTextMessage?.text || "[Photo/Video/Sticker]";
+                const who = old.key.participant || old.key.remoteJid;
+                await sock.sendMessage(jid, { text: `🗑️ *DELETED MESSAGE*\n👤 @${who.split("@")[0]}\n💬 ${t}`, mentions: [who] }).catch(() => {});
+            }
+            return;
+        }
+
+        if (global.autotyping && !msg.key.fromMe && jid !== "status@broadcast") {
+            await sock.sendPresenceUpdate("composing", jid).catch(() => {});
+        }
+
+        if (global.autoreact && !msg.key.fromMe && jid !== "status@broadcast") {
+            await sock.sendMessage(jid, { react: { text: ["💐", "🌚", "🫶", "💋"][Math.floor(Math.random() * 4)], key: msg.key } }).catch(() => {});
+        }
               if (jid === "status@broadcast" && !msg.key.fromMe) {
             if (global.autostatus) {
                 await sock.readMessages([msg.key]).catch(() => {});
